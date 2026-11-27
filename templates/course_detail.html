@@ -1,0 +1,258 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <div class="cs-top">
+    <div>
+      <h1 class="section__title" style="margin:0;">📖 {{ course.title }}</h1>
+      <p class="cs-muted" style="margin:6px 0 0;">{{ course.brief or '（暂无简介）' }}</p>
+    </div>
+    <div class="cs-tabs">
+      <a href="{{ url('course_main') }}">全部课程</a>
+      <a href="{{ url('course_mine') }}">我的课程</a>
+    </div>
+  </div>
+
+  <div class="cs-row" style="margin-bottom:14px;">
+    <span class="cs-tag">共 {{ lessons.length }} 节</span>
+    {% if enrolled %}<span class="cs-tag ok">已加入</span>{% endif %}
+    {% if previewOnly %}<span class="cs-tag warn">试看中</span>{% endif %}
+    {% if course.status == 'closed' %}<span class="cs-tag off">已下架</span>{% endif %}
+    {% if enrolled %}
+      <span style="flex:1;min-width:160px;">
+        <span class="cs-progress"><i style="width:{{ progress }}%"></i></span>
+      </span>
+      <span class="cs-muted">学习进度 {{ progress }}%</span>
+    {% endif %}
+
+    <span style="margin-left:auto;" class="cs-row">
+      {% if teacher %}
+        <a class="cs-btn" href="{{ url('course_edit', { cid: course._id }) }}">设置</a>
+        <a class="cs-btn" href="{{ url('course_chapter_admin', { cid: course._id }) }}">管理目录</a>
+        <a class="cs-btn" href="{{ url('course_members', { cid: course._id }) }}">成员</a>
+      {% endif %}
+      {% if not enrolled and not teacher %}
+        <span class="cs-coin">🪙 {{ coin }}</span>
+        <form method="post" action="{{ url('course_buy', { cid: course._id }) }}"
+              onsubmit="return confirm('{% if course.price > 0 %}确定花 {{ course.price }} 枚硬币购买这门课吗？{% else %}确定加入这门课吗？{% endif %}');">
+          <button class="cs-btn primary" type="submit">
+            {% if course.price > 0 %}购买 · {{ course.price }} 硬币{% else %}免费加入{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </span>
+  </div>
+
+  {% if not canSee %}
+  <div class="cs-section"><div class="cs-section__body cs-empty">
+    <span class="big">🔒</span>
+    <p>这门课的内容需要先加入才能看。</p>
+    {% if not isLogin %}
+      <p style="margin-top:10px;"><a class="cs-btn primary" href="{{ url('user_login') }}">先登录</a></p>
+    {% else %}
+      <p style="margin-top:10px;" class="cs-muted">
+        点右上角{% if course.price > 0 %}「购买 · {{ course.price }} 硬币」{% else %}「免费加入」{% endif %}即可解锁全部
+        {{ lessons.length }} 节内容。
+      </p>
+    {% endif %}
+  </div></div>
+  {% else %}
+  <div class="cs-layout">
+    <div class="cs-side">
+      <p class="cs-side__title">课程目录</p>
+      {% if not lessons.length %}
+        <p class="cs-muted">老师还没有添加内容。</p>
+      {% endif %}
+      {% for ch in tree %}
+        <div class="cs-side__title" style="margin-top:10px;">{{ ch.title }}</div>
+        {% for l in ch.lessons %}
+          {% set st = statusMap[l._id|string] %}
+          <a class="cs-lesson {% if current and current._id|string == l._id|string %}on{% endif %}"
+             href="{{ url('course_lesson', { cid: course._id, lid: l._id }) }}">
+            <span class="cs-lesson__no">{{ lessonIndex[l._id|string] }}.</span>
+            <span style="flex:1;">{{ l.title }}</span>
+            {% if materialCount[l._id|string] %}<span class="cs-muted">📎{{ materialCount[l._id|string] }}</span>{% endif %}
+            {% if st and st.done %}<span class="cs-lesson__done">✓</span>{% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+    <div>
+      {% if not current %}
+      <div class="cs-section"><div class="cs-section__body cs-empty">
+        <span class="big">👈</span><p>从左边目录里选一节课开始吧。</p>
+      </div></div>
+      {% else %}
+
+      {% set curSt = statusMap[current._id|string] %}
+      <div class="cs-row" style="margin-bottom:12px;">
+        <h2 style="margin:0;font-size:20px;">
+          {% if chapterOfCurrent %}<span class="cs-muted">{{ chapterOfCurrent.title }} · </span>{% endif %}
+          第 {{ lessonIndex[current._id|string] }} 节 {{ current.title }}
+        </h2>
+        {% if curSt and curSt.done %}
+          <span class="cs-tag ok">已完成</span>
+        {% elif curSt and curSt.hasWork %}
+          <span class="cs-tag warn">练习 {{ curSt.solved }}/{{ curSt.total }}</span>
+        {% endif %}
+        {% if enrolled and not teacher %}
+        <form method="post" action="{{ url('course_lesson_done', { cid: course._id, lid: current._id }) }}" style="margin-left:auto;">
+          <button class="cs-btn tiny" type="submit">标记为已学完</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {# ---------------- 资料 ---------------- #}
+      <div class="cs-section">
+        <div class="cs-section__head"><span>📎 课程资料</span><span class="cs-muted">{{ materials.length }} 份</span></div>
+        <div class="cs-section__body">
+          {% if not materials.length %}
+            <p class="cs-muted">这一节还没有上传资料。</p>
+          {% else %}
+            {% for m in materials %}
+              <div class="cs-mat">
+                <div class="cs-mat__icon">{{ m.icon }}</div>
+                <div class="cs-mat__main">
+                  <div class="cs-mat__title">{{ m.title }}</div>
+                  <div class="cs-mat__meta">{{ m.kindText }} · {{ m.sizeText }}</div>
+                </div>
+                <div class="cs-row">
+                  {% if m.viewable %}
+                    <a class="cs-btn tiny primary" target="_blank" href="{{ url('course_material', { mid: m._id }) }}">查看</a>
+                  {% endif %}
+                  <a class="cs-btn tiny" href="{{ url('course_material', { mid: m._id, query: { dl: '1' } }) }}">下载</a>
+                </div>
+              </div>
+              {% if m.md %}
+              <div class="cs-section" style="margin-bottom:14px;">
+                <div class="cs-section__body cs-md typo">{{ m.md|markdown|safe }}</div>
+              </div>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        </div>
+      </div>
+
+      {# ---------------- 课堂同步练习 ---------------- #}
+      {% if practices.length %}
+      <div class="cs-section">
+        <div class="cs-section__head"><span>📝 课堂同步练习</span><span class="cs-muted">{{ practices.length }} 组</span></div>
+        <div class="cs-section__body">
+          {% for w in practices %}
+            {% set ws = workStatus[w._id|string] %}
+            <div style="margin-bottom:14px;">
+              <div class="cs-row" style="margin-bottom:6px;">
+                <b>{{ w.title }}</b>
+                <span class="cs-tag {% if ws and ws.done %}ok{% else %}warn{% endif %}">
+                  {% if ws %}{{ ws.solved }}/{{ ws.total }}{% else %}0/0{% endif %}
+                </span>
+              </div>
+              {% if w.desc %}<p class="cs-muted" style="margin:0 0 6px;">{{ w.desc }}</p>{% endif %}
+              {% for pid in w.pids %}
+              <div class="cs-problem">
+                <span class="cs-pid">{{ pid }}</span>
+                <a href="{{ url('problem_detail', { pid: pid }) }}" style="flex:1;text-decoration:none;color:inherit;">
+                  {{ problemDict[pid] or ('P' ~ pid) }}
+                </a>
+                {% if problemStatus[pid] %}
+                  <span class="cs-tag ok">已通过</span>
+                {% else %}
+                  <span class="cs-muted">未通过</span>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {# ---------------- 课后作业 ---------------- #}
+      {% if homeworks.length %}
+      <div class="cs-section">
+        <div class="cs-section__head"><span>📋 课后作业</span><span class="cs-muted">{{ homeworks.length }} 份</span></div>
+        <div class="cs-section__body">
+          {% for w in homeworks %}
+            {% set ws = workStatus[w._id|string] %}
+            <div style="margin-bottom:14px;">
+              <div class="cs-row" style="margin-bottom:6px;">
+                <b>{{ w.title }}</b>
+                <span class="cs-tag {% if ws and ws.done %}ok{% else %}warn{% endif %}">
+                  {% if ws %}{{ ws.solved }}/{{ ws.total }}{% else %}0/0{% endif %}
+                </span>
+                {% if w.dueAt %}
+                  <span class="cs-muted">截止 {{ datetimeSpan(w.dueAt)|safe }}</span>
+                {% endif %}
+              </div>
+              {% if w.desc %}<p class="cs-muted" style="margin:0 0 6px;">{{ w.desc }}</p>{% endif %}
+              {% for pid in w.pids %}
+              <div class="cs-problem">
+                <span class="cs-pid">{{ pid }}</span>
+                <a href="{{ url('problem_detail', { pid: pid }) }}" style="flex:1;text-decoration:none;color:inherit;">
+                  {{ problemDict[pid] or ('P' ~ pid) }}
+                </a>
+                {% if problemStatus[pid] %}
+                  <span class="cs-tag ok">已通过</span>
+                {% else %}
+                  <span class="cs-muted">未通过</span>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {# ---------------- 课堂笔记 ---------------- #}
+      <div class="cs-section">
+        <div class="cs-section__head">
+          <span>📒 我的课堂笔记</span>
+          <span class="cs-muted">支持 Markdown，只有自己（和老师）能看</span>
+        </div>
+        <div class="cs-section__body">
+          <textarea id="cs-note" class="textbox" rows="8" style="width:100%;"
+            placeholder="把这一节的重点记下来吧…（支持 Markdown）">{{ note.content if note else '' }}</textarea>
+          <div class="cs-row" style="margin-top:8px;">
+            <button class="cs-btn primary" type="button" id="cs-note-save">保存笔记</button>
+            <span class="cs-muted" id="cs-note-tip"></span>
+          </div>
+        </div>
+      </div>
+
+      {% if note and note.content %}
+      <div class="cs-section">
+        <div class="cs-section__head"><span>📄 笔记预览</span></div>
+        <div class="cs-section__body cs-md typo">{{ note.content|markdown|safe }}</div>
+      </div>
+      {% endif %}
+
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+(function () {
+  var btn = document.getElementById('cs-note-save');
+  if (!btn) return;
+  var tip = document.getElementById('cs-note-tip');
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    if (tip) tip.textContent = '保存中…';
+    fetch('{{ noteUrl }}', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ content: document.getElementById('cs-note').value })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (tip) tip.textContent = d && d.success ? '已保存 ' + new Date().toLocaleTimeString() : '保存失败';
+    }).catch(function () {
+      if (tip) tip.textContent = '保存失败，请重试';
+    }).then(function () { btn.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">分类管理</h1>
+  {% include "course_admin_nav.html" %}
+
+  <div class="cs-notice">课程目录是两级的：<b>一级分类 → 二级分类</b>，课程挂在分类下。删除一级分类会连同它的二级分类一起删掉，课程会变成「未分类」。</div>
+
+  <div class="cs-section">
+    <div class="cs-section__head"><span>新增一级分类</span></div>
+    <div class="cs-section__body">
+      <form method="post" class="cs-row">
+        <input type="hidden" name="op" value="add">
+        <input class="textbox" name="name" placeholder="分类名称，如「信息学入门」" maxlength="30" required style="flex:1;max-width:320px;">
+        <input class="textbox" name="order" placeholder="排序（数字小的在前）" style="width:170px;">
+        <button class="cs-btn primary" type="submit">添加</button>
+      </form>
+    </div>
+  </div>
+
+  {% for root in tree %}
+  <div class="cs-section">
+    <div class="cs-section__head">
+      <span>📁 {{ root.name }}{% if root.hidden %} <span class="cs-tag off">已隐藏</span>{% endif %}</span>
+      <span class="cs-row">
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="move"><input type="hidden" name="id" value="{{ root._id }}">
+          <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button>
+        </form>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="move"><input type="hidden" name="id" value="{{ root._id }}">
+          <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button>
+        </form>
+        <form method="post" onsubmit="return confirm('删除这个分类？它的子分类也会一起删掉。');">
+          <input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="{{ root._id }}">
+          <button class="cs-btn tiny danger" type="submit">删除</button>
+        </form>
+      </span>
+    </div>
+    <div class="cs-section__body">
+      <form method="post" class="cs-row" style="margin-bottom:12px;">
+        <input type="hidden" name="op" value="update"><input type="hidden" name="id" value="{{ root._id }}">
+        <input class="textbox" name="name" value="{{ root.name }}" maxlength="30" style="flex:1;max-width:320px;">
+        <input class="textbox" name="order" value="{{ root.order }}" style="width:110px;">
+        <label class="cs-row" style="font-size:13px;">
+          <input type="checkbox" name="hidden" {% if root.hidden %}checked{% endif %}> 隐藏
+        </label>
+        <button class="cs-btn tiny" type="submit">保存</button>
+      </form>
+
+      {% for sub in root.children %}
+      <div class="cs-row" style="padding:6px 0;border-top:1px dashed var(--cs-line);">
+        <span class="cs-muted" style="width:20px;">└</span>
+        <form method="post" class="cs-row" style="flex:1;">
+          <input type="hidden" name="op" value="update"><input type="hidden" name="id" value="{{ sub._id }}">
+          <input class="textbox" name="name" value="{{ sub.name }}" maxlength="30" style="flex:1;max-width:280px;">
+          <input class="textbox" name="order" value="{{ sub.order }}" style="width:100px;">
+          <label class="cs-row" style="font-size:13px;">
+            <input type="checkbox" name="hidden" {% if sub.hidden %}checked{% endif %}> 隐藏
+          </label>
+          <button class="cs-btn tiny" type="submit">保存</button>
+        </form>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="move"><input type="hidden" name="id" value="{{ sub._id }}">
+          <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button>
+        </form>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="move"><input type="hidden" name="id" value="{{ sub._id }}">
+          <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button>
+        </form>
+        <form method="post" onsubmit="return confirm('删除这个子分类？');">
+          <input type="hidden" name="op" value="delete"><input type="hidden" name="id" value="{{ sub._id }}">
+          <button class="cs-btn tiny danger" type="submit">删除</button>
+        </form>
+      </div>
+      {% endfor %}
+
+      <form method="post" class="cs-row" style="margin-top:10px;">
+        <input type="hidden" name="op" value="add"><input type="hidden" name="parentId" value="{{ root._id }}">
+        <input class="textbox" name="name" placeholder="在这下面加一个子分类" maxlength="30" required style="flex:1;max-width:280px;">
+        <input class="textbox" name="order" placeholder="排序" style="width:100px;">
+        <button class="cs-btn tiny primary" type="submit">＋ 添加子分类</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if not tree.length %}<div class="cs-section"><div class="cs-section__body cs-empty">
+    <span class="big">📁</span><p>还没有任何分类，从上面「新增一级分类」开始。</p>
+  </div></div>{% endif %}
+</div>
+{% endblock %}

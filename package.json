@@ -1,0 +1,8 @@
+{
+    "name": "course",
+    "version": "0.1.0",
+    "description": "课程系统：分类目录 + 课程页（资料/同步练习/课堂笔记/课后作业）+ 硬币购买 + 成员管理",
+    "main": "index.ts",
+    "keywords": ["hydrooj", "course", "课程"],
+    "license": "AGPL-3.0"
+}

@@ -1,0 +1,84 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">{% if course %}编辑课程{% else %}新建课程{% endif %}</h1>
+  {% include "course_admin_nav.html" %}
+
+  {% if course %}
+  <div class="cs-row" style="margin-bottom:14px;">
+    <a class="cs-btn" href="{{ url('course_chapter_admin', { cid: course._id }) }}">管理目录</a>
+    <a class="cs-btn" href="{{ url('course_members', { cid: course._id }) }}">成员管理</a>
+    <a class="cs-btn" href="{{ url('course_detail', { cid: course._id }) }}">看前台效果</a>
+  </div>
+  {% endif %}
+
+  <div class="cs-section">
+    <div class="cs-section__body">
+      <form method="post" action="{% if course %}{{ url('course_edit', { cid: course._id }) }}{% else %}{{ url('course_new') }}{% endif %}">
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">课程名称 *</label>
+          <input class="textbox" name="title" value="{{ course.title if course else '' }}" maxlength="60" required style="flex:1;max-width:460px;">
+        </div>
+        <div class="cs-row" style="margin-bottom:12px;align-items:flex-start;">
+          <label style="width:110px;">简介</label>
+          <textarea class="textbox" name="brief" rows="3" maxlength="300" style="flex:1;max-width:460px;"
+            placeholder="一句话说明这门课讲什么">{{ course.brief if course else '' }}</textarea>
+        </div>
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">封面图 URL</label>
+          <input class="textbox" name="cover" value="{{ course.cover if course else '' }}" style="flex:1;max-width:460px;"
+            placeholder="留空就用默认封面（可填图床链接）">
+        </div>
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">所属分类</label>
+          <select class="textbox" name="categoryId" style="max-width:300px;">
+            <option value="">（未分类）</option>
+            {% for cat in flatCategories %}
+            <option value="{{ cat._id }}" {% if course and course.categoryId and cat._id|string == course.categoryId|string %}selected{% endif %}>
+              {% if cat.parentId %}　└ {% endif %}{{ cat.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">价格（硬币）</label>
+          <input class="textbox" name="price" value="{{ course.price if course else 0 }}" style="width:120px;">
+          <span class="cs-muted">填 0 = 免费加入；实际扣费 = 这里填的数 × 全局倍率</span>
+        </div>
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">教师 UID</label>
+          <input class="textbox" name="teachers" value="{% if course %}{{ course.teachers|join(' ') }}{% endif %}" style="flex:1;max-width:460px;"
+            placeholder="多个用空格分隔；这些人和你都能管理这门课">
+        </div>
+        {% if course %}
+        <div class="cs-row" style="margin-bottom:12px;">
+          <label style="width:110px;">状态</label>
+          <select class="textbox" name="status" style="max-width:200px;">
+            <option value="open" {% if course.status != 'closed' %}selected{% endif %}>上架</option>
+            <option value="closed" {% if course.status == 'closed' %}selected{% endif %}>下架（前台看不到）</option>
+          </select>
+        </div>
+        {% endif %}
+        <div class="cs-row">
+          <label style="width:110px;"></label>
+          <button class="cs-btn primary" type="submit">{% if course %}保存{% else %}创建并去加内容 →{% endif %}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if course %}
+  <div class="cs-section">
+    <div class="cs-section__head"><span>危险操作</span></div>
+    <div class="cs-section__body">
+      <form method="post" action="{{ url('course_edit', { cid: course._id }) }}"
+            onsubmit="return confirm('确定删除这门课程吗？章/节/资料索引/练习/笔记/选课记录都会一起删除，且不可恢复。已上传的文件本体保留在存储里。');">
+        <input type="hidden" name="op" value="delete">
+        <button class="cs-btn danger" type="submit">删除这门课程</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

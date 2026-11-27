@@ -1,0 +1,68 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">课程管理</h1>
+  {% include "course_admin_nav.html" %}
+
+  <div class="cs-layout">
+    <div class="cs-side">
+      <p class="cs-side__title">分类树</p>
+      {% for root in tree %}
+        <div class="cs-side__item">{{ root.name }}{% if root.hidden %} <span class="cs-muted">(隐藏)</span>{% endif %}</div>
+        <div class="cs-side__sub">
+          {% for sub in root.children %}
+          <div class="cs-side__item cs-muted">{{ sub.name }}{% if sub.hidden %} (隐藏){% endif %}</div>
+          {% endfor %}
+          {% if not root.children.length %}<div class="cs-muted" style="padding-left:8px;font-size:12px;">（无子分类）</div>{% endif %}
+        </div>
+      {% endfor %}
+      {% if not tree.length %}<p class="cs-muted">还没有分类，先去<a href="{{ url('course_category') }}">分类管理</a>建一个。</p>{% endif %}
+    </div>
+
+    <div>
+      <div class="cs-section">
+        <div class="cs-section__head"><span>全部课程（{{ courses.length }}）</span></div>
+        <div class="cs-section__body">
+          {% if not courses.length %}
+          <div class="cs-empty"><span class="big">📚</span><p>还没有课程。</p>
+            <p style="margin-top:10px;"><a class="cs-btn primary" href="{{ url('course_new') }}">新建第一门课 →</a></p>
+          </div>
+          {% else %}
+          <table class="cs-table">
+            <thead>
+              <tr><th>课程</th><th>分类</th><th>教师</th><th>章/节</th><th>人数</th><th>定价</th><th>状态</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for c in courses %}
+              <tr>
+                <td>
+                  <b>{{ c.title }}</b>
+                  <div class="cs-muted">{{ c.brief|truncate(40) if c.brief else '（无简介）' }}</div>
+                </td>
+                <td>
+                  {% for cat in flatCategories %}{% if cat._id|string == (c.categoryId|string) %}{{ cat.name }}{% endif %}{% endfor %}
+                  {% if not c.categoryId %}<span class="cs-muted">未分类</span>{% endif %}
+                </td>
+                <td class="cs-muted">{{ c.ownerName }}</td>
+                <td>{{ c.chapters }}/{{ c.lessons }}</td>
+                <td>{{ c.members }}</td>
+                <td>{% if c.price > 0 %}🪙 {{ c.price }}{% else %}免费{% endif %}</td>
+                <td>{% if c.status == 'closed' %}<span class="cs-tag off">已下架</span>{% else %}<span class="cs-tag ok">上架</span>{% endif %}</td>
+                <td>
+                  <a class="cs-btn tiny" href="{{ url('course_chapter_admin', { cid: c._id }) }}">目录</a>
+                  <a class="cs-btn tiny" href="{{ url('course_members', { cid: c._id }) }}">成员</a>
+                  <a class="cs-btn tiny" href="{{ url('course_edit', { cid: c._id }) }}">设置</a>
+                  <a class="cs-btn tiny" href="{{ url('course_detail', { cid: c._id }) }}">前台</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

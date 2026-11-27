@@ -1,0 +1,106 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">目录管理 · {{ course.title }}</h1>
+  {% include "course_admin_nav.html" %}
+  <div class="cs-row" style="margin-bottom:14px;">
+    <a class="cs-btn" href="{{ url('course_edit', { cid: course._id }) }}">课程设置</a>
+    <a class="cs-btn" href="{{ url('course_members', { cid: course._id }) }}">成员管理</a>
+    <a class="cs-btn" href="{{ url('course_detail', { cid: course._id }) }}">看前台效果</a>
+  </div>
+
+  <div class="cs-notice">结构是 <b>课程 → 章 → 节</b>，资料 / 同步练习 / 课后作业都挂在<b>节</b>上。点每节右边的「内容」去上传资料、加题目。</div>
+
+  <div class="cs-section">
+    <div class="cs-section__head"><span>＋ 新增一章</span></div>
+    <div class="cs-section__body">
+      <form method="post" class="cs-row">
+        <input type="hidden" name="op" value="addChapter">
+        <input class="textbox" name="title" placeholder="章标题，如「第一章 循环结构」" maxlength="60" required style="flex:1;max-width:420px;">
+        <button class="cs-btn primary" type="submit">添加章</button>
+      </form>
+    </div>
+  </div>
+
+  {% for ch in chapters %}
+  <div class="cs-section">
+    <div class="cs-section__head">
+      <form method="post" class="cs-row" style="flex:1;">
+        <input type="hidden" name="op" value="renameChapter"><input type="hidden" name="id" value="{{ ch._id }}">
+        <span style="font-weight:700;">📕</span>
+        <input class="textbox" name="title" value="{{ ch.title }}" maxlength="60" style="flex:1;max-width:340px;">
+        <button class="cs-btn tiny" type="submit">改名</button>
+      </form>
+      <span class="cs-row">
+        <form method="post"><input type="hidden" name="op" value="moveChapter"><input type="hidden" name="id" value="{{ ch._id }}">
+          <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button></form>
+        <form method="post"><input type="hidden" name="op" value="moveChapter"><input type="hidden" name="id" value="{{ ch._id }}">
+          <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button></form>
+        <form method="post" onsubmit="return confirm('删除这一章？它下面的节、资料索引、练习都会一起删掉。');">
+          <input type="hidden" name="op" value="delChapter"><input type="hidden" name="id" value="{{ ch._id }}">
+          <button class="cs-btn tiny danger" type="submit">删除章</button></form>
+      </span>
+    </div>
+    <div class="cs-section__body">
+      {% if not ch.lessons.length %}<p class="cs-muted">这一章还没有节。</p>{% endif %}
+      {% for l in ch.lessons %}
+      <div class="cs-row" style="padding:6px 0;border-bottom:1px dashed var(--cs-line);">
+        <form method="post" class="cs-row" style="flex:1;">
+          <input type="hidden" name="op" value="renameLesson"><input type="hidden" name="id" value="{{ l._id }}">
+          <input class="textbox" name="title" value="{{ l.title }}" maxlength="60" style="flex:1;max-width:340px;">
+          <button class="cs-btn tiny" type="submit">改名</button>
+        </form>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="moveLesson"><input type="hidden" name="id" value="{{ l._id }}">
+          <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button>
+        </form>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="moveLesson"><input type="hidden" name="id" value="{{ l._id }}">
+          <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button>
+        </form>
+        <a class="cs-btn tiny primary" href="{{ url('course_lesson_admin', { cid: course._id, lid: l._id }) }}">内容</a>
+        <form method="post" onsubmit="return confirm('删除这一节？资料索引、练习、笔记都会一起删掉。');">
+          <input type="hidden" name="op" value="delLesson"><input type="hidden" name="id" value="{{ l._id }}">
+          <button class="cs-btn tiny danger" type="submit">删除</button>
+        </form>
+      </div>
+      {% endfor %}
+
+      <form method="post" class="cs-row" style="margin-top:10px;">
+        <input type="hidden" name="op" value="addLesson"><input type="hidden" name="chapterId" value="{{ ch._id }}">
+        <input class="textbox" name="title" placeholder="在这一章下加一节" maxlength="60" required style="flex:1;max-width:340px;">
+        <button class="cs-btn tiny primary" type="submit">＋ 添加节</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if orphan.length %}
+  <div class="cs-section">
+    <div class="cs-section__head"><span>未分章的节</span></div>
+    <div class="cs-section__body">
+      {% for l in orphan %}
+      <div class="cs-row" style="padding:6px 0;">
+        <span style="flex:1;">{{ l.title }}</span>
+        <form method="post" class="cs-row">
+          <input type="hidden" name="op" value="moveLessonTo"><input type="hidden" name="id" value="{{ l._id }}">
+          <select class="textbox" name="chapterId" style="max-width:180px;">
+            {% for ch in chapters %}<option value="{{ ch._id }}">{{ ch.title }}</option>{% endfor %}
+          </select>
+          <button class="cs-btn tiny" type="submit">移到这一章</button>
+        </form>
+        <a class="cs-btn tiny primary" href="{{ url('course_lesson_admin', { cid: course._id, lid: l._id }) }}">内容</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not chapters.length %}
+  <div class="cs-section"><div class="cs-section__body cs-empty">
+    <span class="big">📕</span><p>还没有章，先从上面「新增一章」开始。</p>
+  </div></div>
+  {% endif %}
+</div>
+{% endblock %}

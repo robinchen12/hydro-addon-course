@@ -1,0 +1,92 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <div class="cs-top">
+    <h1 class="section__title" style="margin:0;">📚 课程</h1>
+    <div class="cs-tabs">
+      <a class="{% if tab != 'mine' %}on{% endif %}" href="{{ url('course_main', query={cat: cat, kw: kw}) }}">全部课程</a>
+      <a class="{% if tab == 'mine' %}on{% endif %}" href="{{ url('course_main', query={tab: 'mine', cat: cat, kw: kw}) }}">我的课程</a>
+      {% if isLogin %}<a href="{{ url('course_mine') }}">我的课程（含我教的）</a>{% endif %}
+    </div>
+    {% if isLogin %}<span class="cs-coin">🪙 {{ coin }} 硬币</span>{% endif %}
+  </div>
+
+  <div class="cs-layout">
+    <div class="cs-side">
+      <p class="cs-side__title">课程分类</p>
+      <a class="cs-side__item {% if not cat %}on{% endif %}" href="{{ url('course_main', query={tab: tab, kw: kw}) }}">全部分类</a>
+      {% for root in tree %}
+        <a class="cs-side__item {% if cat == (root._id|string) %}on{% endif %}"
+           href="{{ url('course_main', query={cat: root._id, tab: tab, kw: kw}) }}">
+          {{ root.name }}{% if root.hidden %} <span class="cs-muted">(隐藏)</span>{% endif %}
+        </a>
+        {% if root.children.length %}
+        <div class="cs-side__sub">
+          {% for sub in root.children %}
+          <a class="cs-side__item {% if cat == (sub._id|string) %}on{% endif %}"
+             href="{{ url('course_main', query={cat: sub._id, tab: tab, kw: kw}) }}">
+            {{ sub.name }}{% if sub.hidden %} <span class="cs-muted">(隐藏)</span>{% endif %}
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div>
+      <form method="get" action="{{ url('course_main') }}" class="cs-row" style="margin-bottom:14px;">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+        <input class="textbox" name="kw" value="{{ kw }}" placeholder="搜索课程名称 / 简介" style="flex:1;max-width:360px;">
+        <button class="cs-btn" type="submit">搜索</button>
+        {% if kw %}<a class="cs-btn" href="{{ url('course_main', query={cat: cat, tab: tab}) }}">清空</a>{% endif %}
+      </form>
+
+      {% if not courses.length %}
+      <div class="cs-section"><div class="cs-section__body cs-empty">
+        <span class="big">📭</span>
+        <p>{% if tab == 'mine' %}你还没有加入任何课程。{% else %}这个分类下暂时没有课程。{% endif %}</p>
+      </div></div>
+      {% else %}
+      <div class="cs-grid">
+        {% for c in courses %}
+        <div class="cs-card">
+          <a href="{{ url('course_detail', { cid: c._id }) }}" style="text-decoration:none;color:inherit;">
+            {% if c.cover %}
+            <div class="cs-card__cover" style="background-image:url('{{ c.cover }}');"></div>
+            {% else %}
+            <div class="cs-card__cover">📖</div>
+            {% endif %}
+          </a>
+          <div class="cs-card__body">
+            <div class="cs-card__title">
+              <a href="{{ url('course_detail', { cid: c._id }) }}" style="text-decoration:none;color:inherit;">{{ c.title }}</a>
+            </div>
+            <div class="cs-card__brief">{{ c.brief or '（暂无简介）' }}</div>
+            <div class="cs-card__meta">
+              <span>📄 {{ c.lessons }} 节</span>
+              <span>👥 {{ c.members }} 人</span>
+              {% if c.status == 'closed' %}<span class="cs-tag off">已下架</span>{% endif %}
+            </div>
+            <div class="cs-card__foot">
+              {% if c.enrolled %}
+                <span class="cs-tag ok">已加入</span>
+                <a class="cs-btn tiny" href="{{ url('course_detail', { cid: c._id }) }}">继续学习</a>
+              {% elif c.price > 0 %}
+                <span class="cs-tag warn">🪙 {{ c.price }}</span>
+                <a class="cs-btn tiny primary" href="{{ url('course_detail', { cid: c._id }) }}">查看</a>
+              {% else %}
+                <span class="cs-tag ok">免费</span>
+                <a class="cs-btn tiny primary" href="{{ url('course_detail', { cid: c._id }) }}">进去看看</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

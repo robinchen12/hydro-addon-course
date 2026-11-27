@@ -1,0 +1,74 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <div class="cs-top">
+    <h1 class="section__title" style="margin:0;">🎒 我的课程</h1>
+    <div class="cs-tabs">
+      <a href="{{ url('course_main') }}">全部课程</a>
+      <a class="on" href="{{ url('course_mine') }}">我的课程</a>
+    </div>
+    <span class="cs-coin">🪙 {{ coin }} 硬币</span>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-section__head"><span>我学的课程（{{ courses.length }}）</span></div>
+    <div class="cs-section__body">
+      {% if not courses.length %}
+      <div class="cs-empty">
+        <span class="big">📭</span>
+        <p>还没有加入课程。</p>
+        <p style="margin-top:10px;"><a class="cs-btn primary" href="{{ url('course_main') }}">去挑一门 →</a></p>
+      </div>
+      {% else %}
+      <div class="cs-grid">
+        {% for c in courses %}
+        <div class="cs-card">
+          <div class="cs-card__body">
+            <div class="cs-card__title">
+              <a href="{{ url('course_detail', { cid: c._id }) }}" style="text-decoration:none;color:inherit;">{{ c.title }}</a>
+            </div>
+            <div class="cs-card__brief">{{ c.brief or '（暂无简介）' }}</div>
+            <div class="cs-card__meta"><span>📄 {{ c.lessons }} 节</span><span>👥 {{ c.members }} 人</span></div>
+            <div class="cs-card__foot">
+              <a class="cs-btn tiny primary" href="{{ url('course_detail', { cid: c._id }) }}">继续学习</a>
+              <form method="post" action="{{ url('course_quit', { cid: c._id }) }}"
+                    onsubmit="return confirm('退出课程后要重新购买才能看（不退硬币），确定吗？');">
+                <button class="cs-btn tiny danger" type="submit">退出</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if teaching.length %}
+  <div class="cs-section">
+    <div class="cs-section__head"><span>我教 / 我管的课程（{{ teaching.length }}）</span></div>
+    <div class="cs-section__body">
+      <table class="cs-table">
+        <thead><tr><th>课程</th><th>节数</th><th>人数</th><th>状态</th><th></th></tr></thead>
+        <tbody>
+          {% for c in teaching %}
+          <tr>
+            <td><a href="{{ url('course_detail', { cid: c._id }) }}">{{ c.title }}</a></td>
+            <td>{{ c.lessons }}</td>
+            <td>{{ c.members }}</td>
+            <td>{% if c.status == 'closed' %}<span class="cs-tag off">已下架</span>{% else %}<span class="cs-tag ok">上架中</span>{% endif %}</td>
+            <td>
+              <a class="cs-btn tiny" href="{{ url('course_chapter_admin', { cid: c._id }) }}">管理目录</a>
+              <a class="cs-btn tiny" href="{{ url('course_members', { cid: c._id }) }}">成员</a>
+              <a class="cs-btn tiny" href="{{ url('course_edit', { cid: c._id }) }}">设置</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

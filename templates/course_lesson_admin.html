@@ -1,0 +1,105 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">节内容 · {{ lesson.title }}</h1>
+  {% include "course_admin_nav.html" %}
+  <div class="cs-row" style="margin-bottom:14px;">
+    <a class="cs-btn" href="{{ url('course_chapter_admin', { cid: course._id }) }}">← 回目录</a>
+    <a class="cs-btn" href="{{ url('course_lesson', { cid: course._id, lid: lesson._id }) }}">看前台效果</a>
+    <span class="cs-muted">{{ course.title }}</span>
+  </div>
+
+  {# ---------------- 资料 ---------------- #}
+  <div class="cs-section">
+    <div class="cs-section__head"><span>📎 课程资料（{{ materials.length }}）</span></div>
+    <div class="cs-section__body">
+      <form method="post" enctype="multipart/form-data" class="cs-row" style="margin-bottom:14px;">
+        <input type="hidden" name="op" value="upload">
+        <input type="file" name="file" multiple style="flex:1;">
+        <button class="cs-btn primary" type="submit">上传</button>
+      </form>
+      <p class="cs-muted" style="margin:-6px 0 12px;">
+        可一次选多个文件。支持 PPT / PDF / MD / 视频 / HTML / 图片 / 程序代码 / 压缩包，单个不超过 {{ maxUploadMB }} MB。
+        MD 会直接在课程页里渲染成图文，PDF/视频/图片/HTML 点「查看」新窗口打开，其余给下载。
+      </p>
+
+      {% for m in materials %}
+      <div class="cs-mat">
+        <div class="cs-mat__icon">📄</div>
+        <form method="post" class="cs-row" style="flex:1;">
+          <input type="hidden" name="op" value="renameMaterial"><input type="hidden" name="mid" value="{{ m._id }}">
+          <input class="textbox" name="title" value="{{ m.title }}" style="flex:1;max-width:380px;">
+          <span class="cs-muted">{{ m.kind }} · {{ m.ext }}</span>
+          <button class="cs-btn tiny" type="submit">改名</button>
+        </form>
+        <form method="post"><input type="hidden" name="op" value="moveMaterial"><input type="hidden" name="mid" value="{{ m._id }}">
+          <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button></form>
+        <form method="post"><input type="hidden" name="op" value="moveMaterial"><input type="hidden" name="mid" value="{{ m._id }}">
+          <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button></form>
+        <form method="post" onsubmit="return confirm('删除这份资料？（文件本体保留在存储里）');">
+          <input type="hidden" name="op" value="delMaterial"><input type="hidden" name="mid" value="{{ m._id }}">
+          <button class="cs-btn tiny danger" type="submit">删除</button></form>
+      </div>
+      {% endfor %}
+      {% if not materials.length %}<p class="cs-muted">还没有资料。</p>{% endif %}
+    </div>
+  </div>
+
+  {# ---------------- 练习 / 作业 ---------------- #}
+  {% for block in [['practice', '📝 课堂同步练习'], ['homework', '📋 课后作业']] %}
+  {% set bk = block[0] %}
+  <div class="cs-section">
+    <div class="cs-section__head"><span>{{ block[1] }}</span></div>
+    <div class="cs-section__body">
+      <form method="post" class="cs-row" style="margin-bottom:14px;align-items:flex-start;">
+        <input type="hidden" name="op" value="addWork">
+        <input type="hidden" name="kind" value="{{ bk }}">
+        <input class="textbox" name="title" placeholder="标题，如「循环练习 A 组」" maxlength="80" required style="flex:1;max-width:300px;">
+        <input class="textbox" name="pids" placeholder="题目 ID，空格或逗号分隔，如 1000 1001 1002" style="flex:1;max-width:340px;">
+        {% if bk == 'homework' %}<input class="textbox" type="datetime-local" name="dueAt" style="width:200px;">{% endif %}
+        <button class="cs-btn primary" type="submit">添加</button>
+      </form>
+      <p class="cs-muted" style="margin:-6px 0 12px;">
+        题目 ID 就是题库里的编号（题目页地址 /p/<b>1000</b> 里的那个数）。学生的完成度按「有没有 AC 记录」自动算，通过全部题目这一节就算完成。
+      </p>
+
+      {% for w in works %}{% if w.kind == bk %}
+      <div style="border:1px solid var(--cs-line);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <form method="post">
+          <input type="hidden" name="op" value="updateWork"><input type="hidden" name="wid" value="{{ w._id }}">
+          <div class="cs-row" style="margin-bottom:6px;">
+            <input class="textbox" name="title" value="{{ w.title }}" maxlength="80" style="flex:1;max-width:320px;">
+            {% if bk == 'homework' %}
+            <input class="textbox" type="datetime-local" name="dueAt" value="{{ w.dueAtText }}" style="width:200px;">
+            {% endif %}
+            <button class="cs-btn tiny primary" type="submit">保存</button>
+          </div>
+          <div class="cs-row" style="margin-bottom:6px;">
+            <input class="textbox" name="pids" value="{{ w.pidText }}" placeholder="题目 ID" style="flex:1;max-width:460px;">
+          </div>
+          <div class="cs-row">
+            <input class="textbox" name="desc" value="{{ w.desc }}" placeholder="给学生的说明（可空）" style="flex:1;">
+          </div>
+        </form>
+        <div class="cs-row" style="margin-top:8px;">
+          <span class="cs-muted">{{ w.titles|length }} 题：</span>
+          <span class="cs-muted">{{ w.titles|join('；') }}</span>
+        </div>
+        <div class="cs-row" style="margin-top:8px;">
+          <form method="post"><input type="hidden" name="op" value="moveWork"><input type="hidden" name="wid" value="{{ w._id }}">
+            <input type="hidden" name="dir" value="up"><button class="cs-btn tiny" type="submit">↑</button></form>
+          <form method="post"><input type="hidden" name="op" value="moveWork"><input type="hidden" name="wid" value="{{ w._id }}">
+            <input type="hidden" name="dir" value="down"><button class="cs-btn tiny" type="submit">↓</button></form>
+          <form method="post" onsubmit="return confirm('删除这一份？');">
+            <input type="hidden" name="op" value="delWork"><input type="hidden" name="wid" value="{{ w._id }}">
+            <button class="cs-btn tiny danger" type="submit">删除</button></form>
+        </div>
+      </div>
+      {% endif %}{% endfor %}
+      {% if not works|selectattr('kind', 'equalto', bk)|list|length %}<p class="cs-muted">还没有内容。</p>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layout/basic.html" %}
+{% block content %}
+{% include "course_style.html" %}
+<div class="cs-wrap">
+  <h1 class="section__title">成员管理 · {{ course.title }}</h1>
+  {% include "course_admin_nav.html" %}
+  <div class="cs-row" style="margin-bottom:14px;">
+    <a class="cs-btn" href="{{ url('course_edit', { cid: course._id }) }}">课程设置</a>
+    <a class="cs-btn" href="{{ url('course_chapter_admin', { cid: course._id }) }}">目录管理</a>
+    <a class="cs-btn" href="{{ url('course_detail', { cid: course._id }) }}">看前台效果</a>
+  </div>
+
+  <div class="cs-notice">
+    这里加进来的人是<b>免费</b>的（记为「管理员加入」）。学生自己在前台买课要花硬币。
+    课程共 {{ lessonCount }} 节，进度按「练习/作业全部通过」自动统计。
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-section__head"><span>＋ 添加成员</span></div>
+    <div class="cs-section__body">
+      <form method="post" class="cs-row">
+        <input class="textbox" name="uids" placeholder="用户 UID，多个用空格或逗号分隔，如 3 4 5" style="flex:1;max-width:380px;">
+        {% if groups.length %}
+        <span class="cs-muted">或选一个用户组：</span>
+        <select class="textbox" name="group" style="max-width:220px;">
+          <option value="">（不选）</option>
+          {% for g in groups %}<option value="{{ g.name }}">{{ g.name }}（{{ g.uids|length }} 人）</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="cs-btn primary" type="submit">添加</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="cs-section">
+    <div class="cs-section__head">
+      <span>成员（{{ members.length }}）</span>
+      {% if members.length %}
+      <form method="post" onsubmit="return confirm('清空这门课的所有成员？学生的购买记录也会一起删掉（不退硬币）。');">
+        <input type="hidden" name="op" value="clear">
+        <button class="cs-btn tiny danger" type="submit">全部清空</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="cs-section__body">
+      {% if not members.length %}
+      <div class="cs-empty"><span class="big">👥</span><p>还没有成员。</p></div>
+      {% else %}
+      <table class="cs-table">
+        <thead><tr><th>用户</th><th>UID</th><th>来源</th><th>花的硬币</th><th>加入时间</th><th>进度</th><th></th></tr></thead>
+        <tbody>
+          {% for m in members %}
+          <tr>
+            <td><b>{{ m.uname }}</b>{% if m.displayName %} <span class="cs-muted">{{ m.displayName }}</span>{% endif %}</td>
+            <td class="cs-muted">{{ m.uid }}</td>
+            <td>
+              {% if m.source == 'buy' %}<span class="cs-tag warn">自己购买</span>
+              {% else %}<span class="cs-tag">管理员加入</span>{% endif %}
+            </td>
+            <td>{% if m.price %}🪙 {{ m.price }}{% else %}-{% endif %}</td>
+            <td class="cs-muted">{{ datetimeSpan(m.at)|safe }}</td>
+            <td style="min-width:130px;">
+              <span class="cs-progress" style="display:block;"><i style="width:{{ m.progress }}%"></i></span>
+              <span class="cs-muted">{{ m.progress }}%</span>
+            </td>
+            <td>
+              <form method="post" onsubmit="return confirm('把 {{ m.uname }} 移出这门课？他会立刻看不到内容（不退硬币）。');">
+                <input type="hidden" name="op" value="remove"><input type="hidden" name="uid" value="{{ m.uid }}">
+                <button class="cs-btn tiny danger" type="submit">移出</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
